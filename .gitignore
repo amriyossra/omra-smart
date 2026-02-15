@@ -1,0 +1,12 @@
+# Angular / Ionic
+frontend-omra/node_modules/
+frontend-omra/.angular/
+frontend-omra/dist/
+
+# Laravel
+omra-backend/vendor/
+omra-backend/node_modules/
+omra-backend/.env
+
+# Logs
+*.log

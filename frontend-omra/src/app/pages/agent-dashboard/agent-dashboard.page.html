@@ -1,0 +1,657 @@
+<ion-header>
+  <ion-toolbar class="omra-header">
+    <!-- Logo avec Kaaba et Médine -->
+    <div class="header-brand" slot="start">
+      <div class="logo-container">
+        <div class="holy-icons">
+          <div class="kaaba-wrapper">
+            <ion-icon name="cube" class="kaaba-icon"></ion-icon>
+            <div class="kaaba-glow"></div>
+          </div>
+          <div class="medina-wrapper">
+            <ion-icon name="moon" class="medina-icon"></ion-icon>
+          </div>
+          <div class="holy-dots">
+            <span class="dot mecca"></span>
+            <span class="dot medina"></span>
+          </div>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-name">
+            <span class="brand-first">Omra</span>
+            <span class="brand-second">Smart</span>
+          </h1>
+          <span class="brand-tag">Agent Dashboard</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Principale -->
+    <div class="header-nav" slot="center">
+      <nav class="nav-menu">
+        <a class="nav-item" routerLink="/agent/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+          <div class="nav-icon-wrapper">
+            <ion-icon name="speedometer-outline"></ion-icon>
+          </div>
+          <span class="nav-label">Tableau de bord</span>
+          <span class="nav-indicator"></span>
+        </a>
+
+        <a class="nav-item" routerLink="/agent/packs" routerLinkActive="active">
+          <div class="nav-icon-wrapper">
+            <ion-icon name="airplane-outline"></ion-icon>
+          </div>
+          <span class="nav-label">Packs Omra</span>
+          <span class="nav-indicator"></span>
+        </a>
+
+        <a class="nav-item" routerLink="/agent/reservations" routerLinkActive="active">
+          <div class="nav-icon-wrapper">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span class="badge-notification" *ngIf="stats.pendingRequests > 0">{{stats.pendingRequests}}</span>
+          </div>
+          <span class="nav-label">Demandes</span>
+          <span class="nav-indicator"></span>
+        </a>
+
+        <a class="nav-item" routerLink="/agent/statistics" routerLinkActive="active">
+          <div class="nav-icon-wrapper">
+            <ion-icon name="stats-chart-outline"></ion-icon>
+          </div>
+          <span class="nav-label">Statistiques</span>
+          <span class="nav-indicator"></span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Actions et Profil -->
+    <div class="header-actions" slot="end">
+      <!-- Bouton Nouveau Pack -->
+      <button class="btn-create" (click)="openCreatePack()">
+        <div class="btn-bg"></div>
+        <ion-icon name="add-circle" class="btn-icon"></ion-icon>
+        <span class="btn-text">Nouveau Pack</span>
+        <span class="btn-shine"></span>
+      </button>
+
+      <!-- Notifications -->
+      <div class="notification-wrapper" (click)="viewNotifications()">
+        <button class="btn-notification">
+          <ion-icon name="notifications-outline"></ion-icon>
+          <span class="notification-badge" *ngIf="notificationCount > 0">{{notificationCount}}</span>
+        </button>
+        <div class="notification-tooltip" *ngIf="notificationCount > 0">
+          {{notificationCount}} nouvelle(s)
+        </div>
+      </div>
+
+      <!-- Profil Agent -->
+      <div class="profile-wrapper" [class.active]="showProfileMenu">
+        <div class="profile-trigger" (click)="toggleProfileMenu($event)">
+          <div class="avatar-container">
+            <div class="avatar-ring"></div>
+            <div class="avatar-image">
+              <img [src]="userAvatar" alt="Agent"
+                   onerror="this.src='https://ui-avatars.com/api/?name=Agent&background=0A5C36&color=fff&size=128'">
+            </div>
+            <div class="status-indicator online"></div>
+          </div>
+          <div class="profile-info">
+            <span class="greeting">Bonjour</span>
+            <div class="name-row">
+              <span class="user-name">Agent</span>
+              <ion-icon name="chevron-down" class="dropdown-arrow" [class.rotated]="showProfileMenu"></ion-icon>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu Profil Détaillé -->
+        <div class="profile-dropdown" *ngIf="showProfileMenu">
+          <div class="dropdown-header">
+            <div class="header-accent"></div>
+            <div class="user-card">
+              <div class="user-avatar-large">
+                <img [src]="userAvatar" alt="Agent">
+              </div>
+              <div class="user-details">
+                <h3>Agent</h3>
+                <p>agent@omrasmart.com</p>
+                <div class="user-badge">
+                  <ion-icon name="shield-checkmark-outline"></ion-icon>
+                  <span>Agent Certifié</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dropdown-menu">
+            <a class="menu-item" routerLink="/agent/profile" (click)="closeProfileMenu()">
+              <div class="item-icon">
+                <ion-icon name="person-outline"></ion-icon>
+              </div>
+              <div class="item-content">
+                <span class="item-title">Mon Profil</span>
+                <span class="item-subtitle">Informations personnelles</span>
+              </div>
+              <ion-icon name="chevron-forward-outline" class="item-arrow"></ion-icon>
+            </a>
+
+            <a class="menu-item" routerLink="/agent/settings" (click)="closeProfileMenu()">
+              <div class="item-icon">
+                <ion-icon name="settings-outline"></ion-icon>
+              </div>
+              <div class="item-content">
+                <span class="item-title">Paramètres</span>
+                <span class="item-subtitle">Préférences du compte</span>
+              </div>
+              <ion-icon name="chevron-forward-outline" class="item-arrow"></ion-icon>
+            </a>
+
+            <div class="menu-divider"></div>
+
+            <a class="menu-item" routerLink="/agent/help" (click)="closeProfileMenu()">
+              <div class="item-icon">
+                <ion-icon name="help-circle-outline"></ion-icon>
+              </div>
+              <div class="item-content">
+                <span class="item-title">Centre d'aide</span>
+                <span class="item-subtitle">Support et documentation</span>
+              </div>
+              <ion-icon name="chevron-forward-outline" class="item-arrow"></ion-icon>
+            </a>
+
+            <div class="menu-divider"></div>
+
+            <!-- BOUTON DÉCONNEXION DANS LE MENU PROFIL -->
+            <a class="menu-item logout" (click)="logout()">
+              <div class="item-icon">
+                <ion-icon name="log-out-outline"></ion-icon>
+              </div>
+              <div class="item-content">
+                <span class="item-title">Se déconnecter</span>
+                <span class="item-subtitle">Quitter la session</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ion-toolbar>
+
+  <!-- Barre d'information premium -->
+  <div class="info-bar">
+    <div class="container-fluid">
+      <div class="info-bar-content">
+        <div class="welcome-area">
+          <div class="welcome-icon">
+            <ion-icon name="sunny"></ion-icon>
+          </div>
+          <div class="welcome-message">
+            <span class="welcome-greeting">Bonjour,</span>
+            <span class="welcome-name">Agent</span>
+          </div>
+        </div>
+
+        <div class="stats-preview">
+          <div class="stat-preview-item">
+            <ion-icon name="cube-outline"></ion-icon>
+            <div class="stat-preview-info">
+              <span class="stat-preview-value">{{stats.totalPacks || 0}}</span>
+              <span class="stat-preview-label">Packs</span>
+            </div>
+          </div>
+
+          <div class="stat-divider"></div>
+
+          <div class="stat-preview-item">
+            <ion-icon name="people-outline"></ion-icon>
+            <div class="stat-preview-info">
+              <span class="stat-preview-value">{{stats.activePilgrims || 0}}</span>
+              <span class="stat-preview-label">Pèlerins</span>
+            </div>
+          </div>
+
+          <div class="stat-divider"></div>
+
+          <div class="stat-preview-item">
+            <ion-icon name="time-outline"></ion-icon>
+            <div class="stat-preview-info">
+              <span class="stat-preview-value">{{stats.pendingRequests || 0}}</span>
+              <span class="stat-preview-label">En attente</span>
+            </div>
+          </div>
+
+          <div class="stat-divider"></div>
+
+          <div class="datetime-display">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>{{currentDate | date:'dd/MM/yyyy'}}</span>
+            <span class="time-separator">•</span>
+            <ion-icon name="time-outline"></ion-icon>
+            <span>{{currentDate | date:'HH:mm'}}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-header>
+
+<ion-content class="dashboard-content">
+  <!-- Hero Section Premium -->
+  <div class="hero-section">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-text">
+          <div class="hero-badge">
+            <span class="badge-pulse"></span>
+            Agent Dashboard
+          </div>
+          <h1 class="hero-title">
+            Bonjour, <span class="hero-name">Agent</span> 👋
+          </h1>
+          <p class="hero-description">
+            Gérez vos packs Omra, suivez vos réservations et analysez vos performances en temps réel.
+          </p>
+          <div class="hero-stats-mini">
+            <div class="hero-stat">
+              <ion-icon name="checkmark-circle"></ion-icon>
+              <span>{{getActivePacks()}} packs actifs</span>
+            </div>
+            <div class="hero-stat">
+              <ion-icon name="people"></ion-icon>
+              <span>{{stats.activePilgrims}} pèlerins ce mois</span>
+            </div>
+            <div class="hero-stat">
+              <ion-icon name="trending-up"></ion-icon>
+              <span>+{{stats.revenueChange}}% revenus</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-illustration">
+          <div class="illustration-circle"></div>
+          <ion-icon name="airplane" class="plane-icon"></ion-icon>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Cards Section -->
+  <div class="container py-4">
+    <div class="section-header">
+      <div class="section-title-wrapper">
+        <h2 class="section-title">Vue d'ensemble</h2>
+        <p class="section-subtitle">Vos indicateurs clés de performance</p>
+      </div>
+      <div class="section-actions">
+        <span class="date-range">{{currentDate | date:'MMMM yyyy'}}</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <!-- Total Packs Card Premium -->
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper" style="background: linear-gradient(135deg, rgba(26,95,180,0.12), rgba(26,95,180,0.04));">
+          <div class="kpi-icon" style="background: linear-gradient(135deg, #1a5fb4, #2980b9);">
+            <ion-icon name="cube"></ion-icon>
+          </div>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Packs</span>
+          <div class="kpi-value-wrapper">
+            <span class="kpi-value">{{stats.totalPacks || 0}}</span>
+            <span class="kpi-unit">packs</span>
+          </div>
+          <div class="kpi-footer">
+            <div class="kpi-trend" [class.positive]="stats.packsChange > 0" [class.negative]="stats.packsChange < 0">
+              <ion-icon [name]="stats.packsChange > 0 ? 'trending-up' : 'trending-down'"></ion-icon>
+              <span>{{stats.packsChange > 0 ? '+' : ''}}{{stats.packsChange || 0}}%</span>
+            </div>
+            <span class="kpi-sub">{{getActivePacks()}} actifs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Pèlerins Card Premium -->
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper" style="background: linear-gradient(135deg, rgba(46,204,113,0.12), rgba(46,204,113,0.04));">
+          <div class="kpi-icon" style="background: linear-gradient(135deg, #2ecc71, #27ae60);">
+            <ion-icon name="people"></ion-icon>
+          </div>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Pèlerins</span>
+          <div class="kpi-value-wrapper">
+            <span class="kpi-value">{{stats.totalPilgrims || 0}}</span>
+            <span class="kpi-unit">personnes</span>
+          </div>
+          <div class="kpi-footer">
+            <div class="kpi-trend positive">
+              <ion-icon name="trending-up"></ion-icon>
+              <span>+{{stats.pilgrimsChange || 0}}%</span>
+            </div>
+            <span class="kpi-sub">{{stats.activePilgrims || 0}} ce mois</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demandes en attente Card Premium -->
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper" style="background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(243,156,18,0.04));">
+          <div class="kpi-icon" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+            <ion-icon name="time"></ion-icon>
+          </div>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Demandes en attente</span>
+          <div class="kpi-value-wrapper">
+            <span class="kpi-value">{{stats.pendingRequests || 0}}</span>
+            <span class="kpi-unit">requêtes</span>
+          </div>
+          <div class="kpi-footer">
+            <div class="kpi-trend" [class.positive]="stats.pendingChange > 0" [class.negative]="stats.pendingChange < 0">
+              <ion-icon [name]="stats.pendingChange > 0 ? 'trending-up' : 'trending-down'"></ion-icon>
+              <span>{{stats.pendingChange > 0 ? '+' : ''}}{{stats.pendingChange || 0}}%</span>
+            </div>
+            <span class="kpi-sub">{{stats.urgentRequests || 0}} urgentes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenus Card Premium -->
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper" style="background: linear-gradient(135deg, rgba(192,57,43,0.12), rgba(192,57,43,0.04));">
+          <div class="kpi-icon" style="background: linear-gradient(135deg, #c0392b, #e74c3c);">
+            <ion-icon name="cash"></ion-icon>
+          </div>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Revenus mensuels</span>
+          <div class="kpi-value-wrapper">
+            <span class="kpi-value">{{stats.monthlyRevenue || 0 | number:'1.0-0'}}</span>
+            <span class="kpi-unit">TND</span>
+          </div>
+          <div class="kpi-footer">
+            <div class="kpi-trend positive">
+              <ion-icon name="trending-up"></ion-icon>
+              <span>+{{stats.revenueChange || 0}}%</span>
+            </div>
+            <span class="kpi-sub">{{getAveragePrice() | number:'1.0-0'}} TND/pack</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Packs Management Section Premium -->
+  <div class="container py-4">
+    <div class="section-header">
+      <div class="section-title-wrapper">
+        <h2 class="section-title">Mes Packs Omra</h2>
+        <p class="section-subtitle">Gérez vos offres de voyages spirituels</p>
+      </div>
+      <div class="section-actions">
+        <div class="search-box">
+          <ion-icon name="search-outline" class="search-icon"></ion-icon>
+          <input type="text" placeholder="Rechercher un pack..."
+                 [(ngModel)]="searchQuery" (input)="onSearchChange()">
+        </div>
+        <button class="btn-create-sm" (click)="openCreatePack()">
+          <ion-icon name="add"></ion-icon>
+          <span>Nouveau</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters Premium -->
+    <div class="filters-wrapper">
+      <div class="filters-group">
+        <div class="filter-chip" [class.active]="statusFilter === ''" (click)="statusFilter = ''; onStatusChange()">
+          <span>Tous</span>
+          <span class="chip-count">{{packs.length}}</span>
+        </div>
+        <div class="filter-chip" [class.active]="statusFilter === 'active'" (click)="statusFilter = 'active'; onStatusChange()">
+          <span>Actifs</span>
+          <span class="chip-count">{{getActivePacks()}}</span>
+        </div>
+        <div class="filter-chip" [class.active]="statusFilter === 'inactive'" (click)="statusFilter = 'inactive'; onStatusChange()">
+          <span>Inactifs</span>
+          <span class="chip-count">{{packs.length - getActivePacks()}}</span>
+        </div>
+      </div>
+
+      <div class="sort-dropdown">
+        <label>Trier par:</label>
+        <select [(ngModel)]="sortBy" (change)="onSortChange()">
+          <option value="newest">Plus récents</option>
+          <option value="oldest">Plus anciens</option>
+          <option value="price-high">Prix élevé</option>
+          <option value="price-low">Prix bas</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Packs Grid Premium -->
+    <div class="packs-grid" *ngIf="filteredPacks.length > 0">
+      <div class="pack-card" *ngFor="let pack of filteredPacks">
+        <div class="pack-card-header">
+          <div class="pack-icon-large">
+            <ion-icon name="airplane"></ion-icon>
+          </div>
+          <div class="pack-status" [class.active]="pack.disponible" [class.inactive]="!pack.disponible">
+            {{pack.disponible ? 'Actif' : 'Inactif'}}
+          </div>
+        </div>
+
+        <div class="pack-card-body">
+          <h3 class="pack-title">{{pack.titre}}</h3>
+          <p class="pack-description">{{(pack.description || '') | slice:0:80}}...</p>
+
+          <div class="pack-features">
+            <div class="pack-feature">
+              <ion-icon name="calendar-outline"></ion-icon>
+              <span>{{pack.duree}} jours</span>
+            </div>
+            <div class="pack-feature">
+              <ion-icon name="bed-outline"></ion-icon>
+              <span>{{pack.hotel}}</span>
+            </div>
+            <div class="pack-feature">
+              <ion-icon name="airplane-outline"></ion-icon>
+              <span>{{pack.transport}}</span>
+            </div>
+          </div>
+
+          <div class="pack-price">
+            <span class="price-amount">{{pack.prix | number}} TND</span>
+            <span class="price-period">/ personne</span>
+          </div>
+        </div>
+
+        <div class="pack-card-footer">
+          <div class="pack-stats">
+            <div class="pack-stat">
+              <ion-icon name="people-outline"></ion-icon>
+              <span>{{pack.reservations || 0}} réservations</span>
+            </div>
+            <div class="pack-stat" *ngIf="pack.reservation_trend">
+              <ion-icon name="trending-up"></ion-icon>
+              <span class="trend">+{{pack.reservation_trend}}%</span>
+            </div>
+          </div>
+          <div class="pack-actions">
+            <button class="btn-action view" (click)="viewPack(pack)" title="Voir détails">
+              <ion-icon name="eye-outline"></ion-icon>
+            </button>
+            <button class="btn-action edit" (click)="editPack(pack)" title="Modifier">
+              <ion-icon name="create-outline"></ion-icon>
+            </button>
+            <button class="btn-action delete" (click)="deletePack(pack)" title="Supprimer">
+              <ion-icon name="trash-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="pack-date">
+          <ion-icon name="time-outline"></ion-icon>
+          <span>Créé le {{formatDate(pack.created_at)}}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State Premium -->
+    <div class="empty-state-premium" *ngIf="filteredPacks.length === 0">
+      <div class="empty-illustration">
+        <ion-icon name="cube-outline"></ion-icon>
+      </div>
+      <h3>Aucun pack créé</h3>
+      <p>Commencez par créer votre premier pack Omra pour offrir des expériences spirituelles uniques à vos clients.</p>
+      <button class="btn-create-empty" (click)="openCreatePack()">
+        <ion-icon name="add-circle"></ion-icon>
+        <span>Créer mon premier pack</span>
+      </button>
+    </div>
+  </div>
+</ion-content>
+
+<!-- Footer Premium -->
+<ion-footer>
+  <div class="footer-premium">
+    <div class="container-fluid">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <div class="footer-logo">
+            <ion-icon name="cube"></ion-icon>
+            <span>OmraSmart</span>
+          </div>
+          <p class="footer-copyright">© 2026 Tous droits réservés</p>
+        </div>
+        <div class="footer-links">
+          <a routerLink="/agent/help">Aide</a>
+          <span class="separator">•</span>
+          <a routerLink="/agent/legal">Mentions légales</a>
+          <span class="separator">•</span>
+          <a routerLink="/agent/contact">Contact</a>
+        </div>
+        <div class="footer-actions">
+          <button class="btn-logout-footer" (click)="logout()">
+            <ion-icon name="log-out-outline"></ion-icon>
+            <span>Déconnexion</span>
+          </button>
+          <span class="version-badge">Version 2.6.1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-footer>
+
+<!-- MODAL PREMIUM POUR CRÉATION/ÉDITION DE PACK -->
+<div class="custom-modal" *ngIf="showPackModal">
+  <div class="custom-modal-overlay" (click)="closeModal()"></div>
+  <div class="custom-modal-content">
+    <div class="custom-modal-header">
+      <h5 class="modal-title">
+        <ion-icon name="airplane"></ion-icon>
+        {{editingPack ? 'Modifier le Pack' : 'Créer un Nouveau Pack'}}
+      </h5>
+      <button type="button" class="close-btn" (click)="closeModal()">
+        <ion-icon name="close"></ion-icon>
+      </button>
+    </div>
+
+    <div class="custom-modal-body">
+      <form [formGroup]="packForm" (ngSubmit)="savePack()" class="pack-form">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label class="form-label">Titre du Pack *</label>
+            <input type="text" class="form-control" formControlName="titre"
+                   placeholder="Ex: Omra Premium 2026">
+            <div class="form-error" *ngIf="packForm.get('titre')?.invalid && packForm.get('titre')?.touched">
+              <span *ngIf="packForm.get('titre')?.errors?.['required']">Le titre est requis</span>
+              <span *ngIf="packForm.get('titre')?.errors?.['minlength']">Minimum 3 caractères</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Prix (TND) *</label>
+            <input type="number" class="form-control" formControlName="prix"
+                   min="100" placeholder="2999">
+            <div class="form-error" *ngIf="packForm.get('prix')?.invalid && packForm.get('prix')?.touched">
+              <span *ngIf="packForm.get('prix')?.errors?.['required']">Requis</span>
+              <span *ngIf="packForm.get('prix')?.errors?.['min']">Min 100 TND</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Durée (jours) *</label>
+            <input type="number" class="form-control" formControlName="duree"
+                   min="1" placeholder="10">
+            <div class="form-error" *ngIf="packForm.get('duree')?.invalid && packForm.get('duree')?.touched">
+              <span *ngIf="packForm.get('duree')?.errors?.['required']">Requis</span>
+              <span *ngIf="packForm.get('duree')?.errors?.['min']">Min 1 jour</span>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label">Description *</label>
+            <textarea class="form-control" formControlName="description" rows="3"
+                      placeholder="Décrivez votre offre de voyage Omra..."></textarea>
+            <div class="form-error" *ngIf="packForm.get('description')?.invalid && packForm.get('description')?.touched">
+              <span *ngIf="packForm.get('description')?.errors?.['required']">La description est requise</span>
+              <span *ngIf="packForm.get('description')?.errors?.['minlength']">Minimum 20 caractères</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Hôtel *</label>
+            <select class="form-select" formControlName="hotel">
+              <option value="3 étoiles">3 étoiles - Confortable</option>
+              <option value="4 étoiles">4 étoiles - Supérieur</option>
+              <option value="5 étoiles">5 étoiles - Luxe</option>
+              <option value="Hôtel de luxe">Hôtel de luxe - Premium</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Transport *</label>
+            <select class="form-select" formControlName="transport">
+              <option value="Avion économique">Avion économique</option>
+              <option value="Avion affaires">Avion affaires</option>
+              <option value="Vol direct">Vol direct</option>
+              <option value="Bus VIP">Bus VIP</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label">Services inclus *</label>
+            <textarea class="form-control" formControlName="services" rows="4"
+                      placeholder="Listez chaque service sur une nouvelle ligne..."></textarea>
+            <div class="form-error" *ngIf="packForm.get('services')?.invalid && packForm.get('services')?.touched">
+              <span *ngIf="packForm.get('services')?.errors?.['required']">Les services sont requis</span>
+            </div>
+            <div class="form-hint">Ex: • Billet d'avion A/R • Hébergement • Repas halal</div>
+          </div>
+
+          <div class="form-group full-width">
+            <div class="toggle-switch">
+              <label class="toggle-label">
+                <input type="checkbox" formControlName="disponible">
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Pack disponible pour réservation</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" (click)="closeModal()">
+            Annuler
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="packForm.invalid">
+            <ion-icon name="save-outline"></ion-icon>
+            {{editingPack ? 'Mettre à jour' : 'Créer le pack'}}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

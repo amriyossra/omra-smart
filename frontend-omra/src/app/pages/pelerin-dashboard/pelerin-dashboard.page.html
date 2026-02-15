@@ -1,0 +1,838 @@
+<ion-header>
+  <ion-toolbar class="pelerin-header">
+    <div class="header-content" slot="start">
+      <div class="logo-wrapper">
+        <div class="kaaba-mini">
+          <ion-icon name="cube" class="kaaba-icon"></ion-icon>
+        </div>
+        <div class="medina-mini">
+          <ion-icon name="moon" class="medina-icon"></ion-icon>
+        </div>
+      </div>
+      <div class="brand-wrapper">
+        <span class="brand-name">Omra<span class="brand-highlight">Tunisie</span></span>
+        <span class="brand-role">Espace Pèlerin</span>
+      </div>
+    </div>
+
+    <div class="header-actions" slot="end">
+      <button class="btn-notification" (click)="viewNotifications()">
+        <ion-icon name="notifications-outline"></ion-icon>
+        <span class="notification-badge" *ngIf="notificationCount > 0">{{notificationCount}}</span>
+      </button>
+      <button class="btn-profile" (click)="toggleProfileMenu()">
+        <div class="avatar-small">
+          <img [src]="userAvatar" alt="Avatar">
+        </div>
+        <span class="profile-name">{{user.name}}</span>
+        <ion-icon name="chevron-down" class="dropdown-icon" [class.rotated]="showProfileMenu"></ion-icon>
+      </button>
+
+      <!-- Menu Profil -->
+      <div class="profile-dropdown" *ngIf="showProfileMenu">
+        <div class="dropdown-header">
+          <div class="user-info">
+            <div class="user-avatar">
+              <img [src]="userAvatar" alt="Avatar">
+            </div>
+            <div class="user-details">
+              <h4>{{user.name}}</h4>
+              <p>{{user.email || 'pelerin@omra.tn'}}</p>
+            </div>
+          </div>
+        </div>
+        <div class="dropdown-menu">
+          <a class="menu-item" routerLink="/pelerin/profile">
+            <ion-icon name="person-outline"></ion-icon>
+            <span>Mon profil</span>
+          </a>
+          <a class="menu-item" routerLink="/pelerin/reservations">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <span>Mes réservations</span>
+          </a>
+          <a class="menu-item" routerLink="/pelerin/favoris">
+            <ion-icon name="heart-outline"></ion-icon>
+            <span>Mes favoris</span>
+          </a>
+          <div class="menu-divider"></div>
+          <a class="menu-item logout" (click)="logout()">
+            <ion-icon name="log-out-outline"></ion-icon>
+            <span>Se déconnecter</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="pelerin-content">
+  <!-- Hero Section - Toutes nos formules Omra -->
+  <div class="hero-formules">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-text">
+          <h1 class="hero-title">Toutes nos formules Omra</h1>
+          <p class="hero-description">
+            Découvrez toutes les formules disponibles — économiques, confort, Ramadan, etc.
+          </p>
+          <div class="hero-stats">
+            <div class="stat-item">
+              <span class="stat-value">{{packs.length}}</span>
+              <span class="stat-label">Formules</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">{{getActivePacksCount()}}</span>
+              <span class="stat-label">Disponibles</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">{{getStartingPrice() | number}} TND</span>
+              <span class="stat-label">À partir de</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-illustration">
+          <div class="kaaba-illustration">
+            <ion-icon name="cube"></ion-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres et recherche -->
+  <div class="filters-section">
+    <div class="container">
+      <div class="filters-wrapper">
+        <div class="search-box">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="text" placeholder="Rechercher une formule Omra..." [(ngModel)]="searchQuery" (input)="filterPacks()">
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab" [class.active]="typeFilter === 'tous'" (click)="typeFilter = 'tous'; filterPacks()">
+            Tous
+          </button>
+          <button class="filter-tab" [class.active]="typeFilter === 'économique'" (click)="typeFilter = 'économique'; filterPacks()">
+            Économique
+          </button>
+          <button class="filter-tab" [class.active]="typeFilter === 'confort'" (click)="typeFilter = 'confort'; filterPacks()">
+            Confort
+          </button>
+          <button class="filter-tab" [class.active]="typeFilter === 'ramadan'" (click)="typeFilter = 'ramadan'; filterPacks()">
+            Ramadan
+          </button>
+          <button class="filter-tab" [class.active]="typeFilter === 'premium'" (click)="typeFilter = 'premium'; filterPacks()">
+            Premium
+          </button>
+        </div>
+        <div class="sort-dropdown">
+          <span>Trier par :</span>
+          <select [(ngModel)]="sortBy" (change)="sortPacks()">
+            <option value="date">Date de départ</option>
+            <option value="prix-asc">Prix croissant</option>
+            <option value="prix-desc">Prix décroissant</option>
+            <option value="duree">Durée</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- États de chargement -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner"></div>
+    <p>Chargement des formules Omra...</p>
+  </div>
+
+  <div *ngIf="errorMessage" class="error-state">
+    <div class="error-card">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <h3>Une erreur est survenue</h3>
+      <p>{{errorMessage}}</p>
+      <button class="btn-retry" (click)="loadPacks()">
+        <ion-icon name="refresh-outline"></ion-icon>
+        Réessayer
+      </button>
+    </div>
+  </div>
+
+  <!-- Grille des packs Omra -->
+  <div *ngIf="!loading && !errorMessage" class="packs-section">
+    <div class="container">
+      <div class="packs-grid" *ngIf="filteredPacks.length > 0">
+        <div class="pack-card" *ngFor="let pack of filteredPacks" (click)="viewPackDetails(pack)">
+          <div class="pack-badge" *ngIf="pack.type === 'économique'">ÉCONOMIQUE</div>
+          <div class="pack-badge confort" *ngIf="pack.type === 'confort'">CONFORT</div>
+          <div class="pack-badge ramadan" *ngIf="pack.type === 'ramadan'">RAMADAN</div>
+          <div class="pack-badge premium" *ngIf="pack.type === 'premium'">PREMIUM</div>
+
+          <div class="pack-header">
+            <h3 class="pack-title">{{pack.titre}}</h3>
+            <div class="pack-dates">
+              <ion-icon name="calendar-outline"></ion-icon>
+              <span>Du {{formatDate(pack.date_depart)}} au {{formatDate(pack.date_retour)}}</span>
+            </div>
+          </div>
+
+          <div class="pack-body">
+            <div class="pack-type">
+              <span class="type-label">Type :</span>
+              <span class="type-value">{{pack.type}}</span>
+            </div>
+
+            <div class="pack-duration">
+              <ion-icon name="time-outline"></ion-icon>
+              <span>{{pack.duree}} jours / {{pack.duree - 1}} nuits</span>
+            </div>
+
+            <div class="pack-locations">
+              <div class="location-item">
+                <ion-icon name="airplane-outline"></ion-icon>
+                <span>Départ : {{pack.ville_depart || 'Tunis'}}</span>
+              </div>
+              <div class="location-item">
+                <ion-icon name="location-outline"></ion-icon>
+                <span>Médine • La Mecque</span>
+              </div>
+            </div>
+
+            <div class="pack-price">
+              <span class="price-label">à partir de</span>
+              <span class="price-amount">{{pack.prix_min || pack.prix | number}} TND</span>
+            </div>
+          </div>
+
+          <div class="pack-footer">
+            <button class="btn-reserve" (click)="openReservationForm(pack, $event)">
+              <span>Réserver</span>
+              <ion-icon name="arrow-forward-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- État vide -->
+      <div *ngIf="filteredPacks.length === 0" class="empty-state">
+        <div class="empty-illustration">
+          <ion-icon name="cube-outline"></ion-icon>
+        </div>
+        <h3>Aucune formule trouvée</h3>
+        <p>Aucune formule Omra ne correspond à vos critères de recherche.</p>
+        <button class="btn-reset" (click)="resetFilters()">
+          <ion-icon name="refresh-outline"></ion-icon>
+          Réinitialiser les filtres
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION DÉTAILS DU PACK (MODAL) -->
+  <div class="pack-details-modal" *ngIf="showDetailsModal && selectedPack">
+    <div class="modal-overlay" (click)="closeDetailsModal()"></div>
+    <div class="modal-container">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h2>{{selectedPack.titre}}</h2>
+          <span class="pack-reference">Réf: {{selectedPack.id}}</span>
+        </div>
+        <button class="btn-close" (click)="closeDetailsModal()">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Informations de départ -->
+        <div class="info-depart">
+          <div class="info-card">
+            <div class="info-icon">
+              <ion-icon name="airplane-outline"></ion-icon>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Ville de départ</span>
+              <span class="info-value">{{selectedPack.ville_depart || 'Tunis'}}</span>
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="info-icon">
+              <ion-icon name="map-outline"></ion-icon>
+            </div>
+            <div class="info-content">
+              <span class="info-label">Séjour</span>
+              <span class="info-value">Tunisie > Médine > La Mecque</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="description-section">
+          <h3>{{selectedPack.titre}}</h3>
+          <p>{{selectedPack.description}}</p>
+        </div>
+
+        <!-- Hébergement -->
+        <div class="hebergement-section">
+          <h3>
+            <ion-icon name="bed-outline"></ion-icon>
+            Hébergement
+          </h3>
+          <div class="hotels-grid">
+            <div class="hotel-card">
+              <div class="hotel-location">
+                <span class="location-badge">MAKKAH</span>
+              </div>
+              <div class="hotel-details">
+                <h4>{{selectedPack.hotel_makkah || selectedPack.hotel || 'Hôtel'}}</h4>
+                <p>{{selectedPack.nuits_makkah || 5}} nuits</p>
+              </div>
+            </div>
+            <div class="hotel-card">
+              <div class="hotel-location medina">
+                <span class="location-badge">MEDINA</span>
+              </div>
+              <div class="hotel-details">
+                <h4>{{selectedPack.hotel_medina || selectedPack.hotel || 'Hôtel'}}</h4>
+                <p>{{selectedPack.nuits_medina || 5}} nuits</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarifs -->
+        <div class="tarifs-section">
+          <h3>
+            <ion-icon name="cash-outline"></ion-icon>
+            Tarifs
+          </h3>
+          <div class="tarifs-table">
+            <div class="tarif-row header">
+              <span>Type de chambre</span>
+              <span>Prix par personne</span>
+            </div>
+            <div class="tarif-row">
+              <span>CHAMBRE QUADRUPLE</span>
+              <span class="price">{{selectedPack.prix_quadruple || (selectedPack.prix * 0.8) | number}} TND</span>
+            </div>
+            <div class="tarif-row">
+              <span>CHAMBRE TRIPLE</span>
+              <span class="price">{{selectedPack.prix_triple || (selectedPack.prix * 0.9) | number}} TND</span>
+            </div>
+            <div class="tarif-row">
+              <span>CHAMBRE DOUBLE</span>
+              <span class="price">{{selectedPack.prix_double || selectedPack.prix | number}} TND</span>
+            </div>
+            <div class="tarif-row" *ngIf="selectedPack.prix_simple">
+              <span>CHAMBRE INDIVIDUELLE</span>
+              <span class="price">{{selectedPack.prix_simple | number}} TND</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prestations incluses et non incluses -->
+        <div class="prestations-section">
+          <div class="prestations-grid">
+            <div class="prestations-incluses">
+              <h4>
+                <ion-icon name="checkmark-circle-outline" style="color: #10b981;"></ion-icon>
+                Le prix inclus
+              </h4>
+              <ul>
+                <li *ngFor="let service of getServicesList(selectedPack.services)">
+                  <ion-icon name="checkmark-outline"></ion-icon>
+                  {{service}}
+                </li>
+                <li><ion-icon name="checkmark-outline"></ion-icon> Hébergement</li>
+                <li><ion-icon name="checkmark-outline"></ion-icon> Transferts internes en bus climatisé</li>
+                <li><ion-icon name="checkmark-outline"></ion-icon> Cours sur la Omra pendant le séjour</li>
+                <li><ion-icon name="checkmark-outline"></ion-icon> Visa tourisme</li>
+              </ul>
+            </div>
+            <div class="prestations-non-incluses">
+              <h4>
+                <ion-icon name="close-circle-outline" style="color: #ef4444;"></ion-icon>
+                Le prix ne comprend pas
+              </h4>
+              <ul>
+                <li><ion-icon name="close-outline"></ion-icon> Les repas non mentionnés</li>
+                <li><ion-icon name="close-outline"></ion-icon> Les dépenses d'ordre personnel</li>
+                <li><ion-icon name="close-outline"></ion-icon> L'assurance multirisque voyage</li>
+                <li><ion-icon name="close-outline"></ion-icon> L'eau de Zamzam</li>
+                <li><ion-icon name="close-outline"></ion-icon> Vaccins contre la méningite ACYW135</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Forfaits associés -->
+        <div class="forfaits-associes">
+          <h3>Forfaits associés</h3>
+          <div class="forfaits-grid">
+            <div class="forfait-card" *ngFor="let associe of getPacksAssocies(selectedPack)">
+              <h4>{{associe.titre}}</h4>
+              <div class="forfait-price">à partir de {{associe.prix | number}} TND</div>
+              <div class="forfait-duree">{{associe.duree}} jours</div>
+              <button class="btn-view" (click)="viewPackDetails(associe); $event.stopPropagation()">
+                Voir l'offre
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="agence-info">
+          <div class="agence-detail">
+            <ion-icon name="mail-outline"></ion-icon>
+            <span>reservation@omratunisie.tn</span>
+          </div>
+          <div class="agence-detail">
+            <ion-icon name="call-outline"></ion-icon>
+            <span>+216 71 234 567</span>
+          </div>
+          <div class="agence-detail">
+            <ion-icon name="logo-instagram"></ion-icon>
+            <span>@omratunisie.tn</span>
+          </div>
+          <div class="agence-detail">
+            <ion-icon name="logo-linkedin"></ion-icon>
+            <span>Omra Tunisie</span>
+          </div>
+        </div>
+        <button class="btn-reserve-large" (click)="openReservationForm(selectedPack, $event)">
+          <span>Choisir cette formule</span>
+          <ion-icon name="arrow-forward-outline"></ion-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION FORMULAIRE DE RÉSERVATION (MODAL) - CORRIGÉ POUR CORRESPONDRE À LA MIGRATION -->
+  <div class="reservation-modal" *ngIf="showReservationModal && selectedPack">
+    <div class="modal-overlay" (click)="closeReservationModal()"></div>
+    <div class="modal-container large">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h2>RÉSERVATION OMRA</h2>
+          <span class="pack-title">{{selectedPack.titre}}</span>
+        </div>
+        <button class="btn-close" (click)="closeReservationModal()">
+          <ion-icon name="close"></ion-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="reservationForm" (ngSubmit)="submitReservation()" class="reservation-form">
+          <!-- INFORMATIONS PERSONNELLES -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="person-outline"></ion-icon>
+              Informations personnelles
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nom *</label>
+                <input type="text" formControlName="nom" placeholder="Votre nom">
+                <div class="error-message" *ngIf="reservationForm.get('nom')?.invalid && reservationForm.get('nom')?.touched">
+                  Le nom est requis
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Prénom *</label>
+                <input type="text" formControlName="prenom" placeholder="Votre prénom">
+                <div class="error-message" *ngIf="reservationForm.get('prenom')?.invalid && reservationForm.get('prenom')?.touched">
+                  Le prénom est requis
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Email *</label>
+                <input type="email" formControlName="email" placeholder="votre.email@exemple.com">
+                <div class="error-message" *ngIf="reservationForm.get('email')?.invalid && reservationForm.get('email')?.touched">
+                  Email valide requis
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Téléphone *</label>
+                <div class="phone-input">
+                  <span class="country-code">+216</span>
+                  <input type="tel" formControlName="telephone" placeholder="XX XXX XXX">
+                </div>
+                <div class="error-message" *ngIf="reservationForm.get('telephone')?.invalid && reservationForm.get('telephone')?.touched">
+                  Téléphone requis (8 chiffres)
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Date de naissance *</label>
+                <input type="date" formControlName="date_naissance" [max]="today">
+                <div class="error-message" *ngIf="reservationForm.get('date_naissance')?.invalid && reservationForm.get('date_naissance')?.touched">
+                  Date de naissance requise
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Lieu de naissance *</label>
+                <input type="text" formControlName="lieu_naissance" placeholder="Lieu de naissance">
+                <div class="error-message" *ngIf="reservationForm.get('lieu_naissance')?.invalid && reservationForm.get('lieu_naissance')?.touched">
+                  Lieu de naissance requis
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Nationalité *</label>
+                <select formControlName="nationalite">
+                  <option value="" disabled>Sélectionnez</option>
+                  <option *ngFor="let nat of nationalites" [value]="nat">{{nat}}</option>
+                </select>
+                <div class="error-message" *ngIf="reservationForm.get('nationalite')?.invalid && reservationForm.get('nationalite')?.touched">
+                  Nationalité requise
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INFORMATIONS PASSEPORT -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="id-card-outline"></ion-icon>
+              Informations passeport
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Numéro de passeport *</label>
+                <input type="text" formControlName="passeport_numero" placeholder="P123456" style="text-transform: uppercase;">
+                <div class="error-message" *ngIf="reservationForm.get('passeport_numero')?.invalid && reservationForm.get('passeport_numero')?.touched">
+                  Numéro de passeport requis
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Date d'expiration *</label>
+                <input type="date" formControlName="passeport_expiration" [min]="today">
+                <div class="error-message" *ngIf="reservationForm.get('passeport_expiration')?.invalid && reservationForm.get('passeport_expiration')?.touched">
+                  Date d'expiration requise
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADRESSE -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="location-outline"></ion-icon>
+              Adresse
+            </h3>
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label>Adresse *</label>
+                <input type="text" formControlName="adresse" placeholder="Votre adresse complète">
+                <div class="error-message" *ngIf="reservationForm.get('adresse')?.invalid && reservationForm.get('adresse')?.touched">
+                  Adresse requise
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Code postal *</label>
+                <input type="text" formControlName="code_postal" placeholder="1000" maxlength="4">
+                <div class="error-message" *ngIf="reservationForm.get('code_postal')?.invalid && reservationForm.get('code_postal')?.touched">
+                  Code postal requis (4 chiffres)
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Ville *</label>
+                <input type="text" formControlName="ville" placeholder="Tunis">
+                <div class="error-message" *ngIf="reservationForm.get('ville')?.invalid && reservationForm.get('ville')?.touched">
+                  Ville requise
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Pays *</label>
+                <input type="text" formControlName="pays" placeholder="Tunisie">
+                <div class="error-message" *ngIf="reservationForm.get('pays')?.invalid && reservationForm.get('pays')?.touched">
+                  Pays requis
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DÉTAILS RÉSERVATION -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="bed-outline"></ion-icon>
+              Détails de la réservation
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nombre de personnes *</label>
+                <input type="number" formControlName="nombre_personnes" min="1" max="10" (change)="onNombrePersonnesChange()">
+                <div class="error-message" *ngIf="reservationForm.get('nombre_personnes')?.invalid && reservationForm.get('nombre_personnes')?.touched">
+                  Minimum 1 personne
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Nombre de chambres *</label>
+                <input type="number" formControlName="nombre_chambres" min="1" [max]="reservationForm.get('nombre_personnes')?.value">
+                <div class="error-message" *ngIf="reservationForm.get('nombre_chambres')?.invalid && reservationForm.get('nombre_chambres')?.touched">
+                  Nombre de chambres requis
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Type de chambre *</label>
+                <select formControlName="type_chambre">
+                  <option value="" disabled>Sélectionnez</option>
+                  <option *ngFor="let opt of typeChambreOptions" [value]="opt.value">
+                    {{opt.label}} - {{selectedPack[opt.value === 'double' ? 'prix_double' :
+                      opt.value === 'quadruple' ? 'prix_quadruple' :
+                      opt.value === 'triple' ? 'prix_triple' :
+                      'prix_' + opt.value] || (selectedPack.prix * opt.multiplicateur) | number}} TND
+                  </option>
+                </select>
+                <div class="error-message" *ngIf="reservationForm.get('type_chambre')?.invalid && reservationForm.get('type_chambre')?.touched">
+                  Type de chambre requis
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OPTIONS -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="options-outline"></ion-icon>
+              Options supplémentaires
+            </h3>
+            <div class="options-grid">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="assurance">
+                <span class="checkbox-custom"></span>
+                <span class="checkbox-text">Assurance voyage</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="visa">
+                <span class="checkbox-custom"></span>
+                <span class="checkbox-text">Visa</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="transport_local">
+                <span class="checkbox-custom"></span>
+                <span class="checkbox-text">Transport local</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="guide_prive">
+                <span class="checkbox-custom"></span>
+                <span class="checkbox-text">Guide privé</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- PRÉFÉRENCES ALIMENTAIRES -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="restaurant-outline"></ion-icon>
+              Préférences alimentaires
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Régime alimentaire</label>
+                <select formControlName="regime_alimentaire">
+                  <option *ngFor="let opt of regimeOptions" [value]="opt.value">{{opt.label}}</option>
+                </select>
+              </div>
+
+              <div class="form-group" *ngIf="reservationForm.get('regime_alimentaire')?.value === 'autre'">
+                <label>Précisez votre régime *</label>
+                <input type="text" formControlName="regime_alimentaire_autre" placeholder="Votre régime spécifique">
+                <div class="error-message" *ngIf="reservationForm.get('regime_alimentaire_autre')?.invalid && reservationForm.get('regime_alimentaire_autre')?.touched">
+                  Veuillez préciser votre régime
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INFORMATIONS MÉDICALES -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="medical-outline"></ion-icon>
+              Informations médicales
+            </h3>
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label class="checkbox-label">
+                  <input type="checkbox" formControlName="probleme_sante">
+                  <span class="checkbox-custom"></span>
+                  <span class="checkbox-text">Avez-vous des problèmes de santé particuliers ?</span>
+                </label>
+              </div>
+
+              <div class="form-group full-width" *ngIf="reservationForm.get('probleme_sante')?.value">
+                <label>Informations médicales</label>
+                <textarea formControlName="informations_medicales" rows="3" placeholder="Décrivez vos besoins médicaux particuliers..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- PAIEMENT -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="card-outline"></ion-icon>
+              Paiement
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Acompte (TND)</label>
+                <input type="number" formControlName="acompte" min="0" [max]="calculateTotal()">
+                <small class="help-text">Laissez 0 pour payer plus tard</small>
+              </div>
+
+              <div class="form-group">
+                <label>Mode de paiement</label>
+                <select formControlName="mode_paiement">
+                  <option value="especes">Espèces</option>
+                  <option value="carte">Carte bancaire</option>
+                  <option value="virement">Virement bancaire</option>
+                  <option value="cheque">Chèque</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- NOTES -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <ion-icon name="chatbubble-outline"></ion-icon>
+              Notes
+            </h3>
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label>Notes supplémentaires</label>
+                <textarea formControlName="notes_pelerin" rows="2" placeholder="Informations complémentaires..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- RÉCAPITULATIF -->
+          <div class="reservation-summary" *ngIf="reservationForm.get('type_chambre')?.value">
+            <h4>Récapitulatif de votre réservation</h4>
+            <div class="summary-row">
+              <span>Pack :</span>
+              <span>{{selectedPack.titre}}</span>
+            </div>
+            <div class="summary-row">
+              <span>Type de chambre :</span>
+              <span>{{getTypeChambreLabel(reservationForm.get('type_chambre')?.value)}}</span>
+            </div>
+            <div class="summary-row">
+              <span>Nombre de personnes :</span>
+              <span>{{reservationForm.get('nombre_personnes')?.value}}</span>
+            </div>
+            <div class="summary-row">
+              <span>Nombre de chambres :</span>
+              <span>{{reservationForm.get('nombre_chambres')?.value}}</span>
+            </div>
+            <div class="summary-total">
+              <span>Total :</span>
+              <span>{{calculateTotal() | number}} TND</span>
+            </div>
+            <div class="summary-acompte" *ngIf="reservationForm.get('acompte')?.value > 0">
+              <span>Acompte à verser :</span>
+              <span>{{reservationForm.get('acompte')?.value | number}} TND</span>
+            </div>
+            <div class="summary-restant" *ngIf="reservationForm.get('acompte')?.value > 0 && reservationForm.get('acompte')?.value < calculateTotal()">
+              <span>Reste à payer :</span>
+              <span>{{calculateTotal() - reservationForm.get('acompte')?.value | number}} TND</span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-annuler" (click)="closeReservationModal()">
+              Annuler
+            </button>
+            <button type="submit" class="btn-valider">
+              <ion-icon name="checkmark-outline"></ion-icon>
+              Confirmer la réservation
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <div class="agence-info">
+          <div class="agence-detail">
+            <ion-icon name="mail-outline"></ion-icon>
+            <span>reservation@omratunisie.tn</span>
+          </div>
+          <div class="agence-detail">
+            <ion-icon name="call-outline"></ion-icon>
+            <span>+216 71 234 567</span>
+          </div>
+          <div class="agence-detail">
+            <ion-icon name="logo-instagram"></ion-icon>
+            <span>@omratunisie.tn</span>
+          </div>
+          <div class="agence-detail">
+            <ion-icon name="logo-linkedin"></ion-icon>
+            <span>Omra Tunisie</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Newsletter -->
+  <div class="newsletter-section">
+    <div class="container">
+      <div class="newsletter-wrapper">
+        <div class="newsletter-content">
+          <h3>Inscrivez-vous à notre Newsletter</h3>
+          <p>Et recevez les dernières nouvelles concernant votre agence</p>
+        </div>
+        <div class="newsletter-form">
+          <input type="email" placeholder="Votre adresse e-mail">
+          <button class="btn-newsletter">Suivre</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>
+
+<!-- Footer avec bouton de déconnexion -->
+<ion-footer>
+  <div class="pelerin-footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <div class="footer-logo">
+            <ion-icon name="cube"></ion-icon>
+            <span>OmraTunisie</span>
+          </div>
+          <p class="footer-copyright">© 2026 Tous droits réservés</p>
+        </div>
+        <div class="footer-links">
+          <a href="#">Guide Omra</a>
+          <span class="separator">•</span>
+          <a href="#">Conditions générales</a>
+          <span class="separator">•</span>
+          <a href="#">Politique de confidentialité</a>
+          <span class="separator">•</span>
+          <a href="#">Contact</a>
+        </div>
+        <div class="footer-weather">
+          <ion-icon name="sunny-outline"></ion-icon>
+          <span>25°C</span>
+          <span class="weather-desc">Très ensoleillé</span>
+        </div>
+      </div>
+
+      <!-- BOUTON DÉCONNEXION DANS LE FOOTER -->
+      <div class="footer-logout">
+        <button class="btn-logout-footer" (click)="logout()">
+          <ion-icon name="log-out-outline"></ion-icon>
+          <span>Se déconnecter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</ion-footer>
